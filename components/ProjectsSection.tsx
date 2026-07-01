@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { SectionHeading } from './ui/SectionHeading';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
@@ -143,10 +143,53 @@ const projects = [
 
 type ProjectView = 'demo' | 'caseStudy';
 
+function PhonePreview({ project, screenIndex }: { project: typeof projects[number]; screenIndex: number }) {
+  const screen = project.screens[screenIndex];
+  return (
+    <motion.div
+      whileHover={{ rotateX: -4, rotateY: 6, scale: 1.01 }}
+      transition={{ type: 'spring', stiffness: 120, damping: 18 }}
+      className="relative mx-auto w-full"
+    >
+      <div className="absolute inset-x-0 top-6 mx-auto h-2 w-24 rounded-full bg-white/15 blur-xl" />
+      <div className="absolute inset-x-0 bottom-8 mx-auto h-8 w-40 rounded-full bg-[#0f172a]/90 shadow-[0_30px_80px_rgba(15,23,42,0.45)]" />
+      <div className="relative rounded-[3rem] border border-white/10 bg-[#0f172a]/95 px-4 pb-5 pt-8 shadow-[0_35px_90px_rgba(15,23,42,0.4)]">
+        <div className="absolute inset-x-0 top-4 mx-auto flex h-5 w-24 items-center justify-center rounded-full bg-white/10 backdrop-blur-xl text-[11px] uppercase tracking-[0.4em] text-[#cbd5e1]">
+          Dynamic Island
+        </div>
+        <div className="mt-8 overflow-hidden rounded-[2.25rem] border border-white/10 bg-[#020617]/95 p-5 shadow-inner shadow-white/5">
+          <div className="relative h-[420px] overflow-hidden rounded-[2rem] bg-gradient-to-b from-[#101827] via-[#070b14] to-[#02050b] px-5 py-6 text-white">
+            <div className="absolute inset-x-0 top-0 h-20 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.08),transparent_70%)]" />
+            <div className="absolute inset-x-0 bottom-0 h-24 bg-[linear-gradient(180deg,transparent,rgba(0,0,0,0.28))]" />
+            <div className="flex items-center justify-between text-xs uppercase tracking-[0.3em] text-[#8b94a6]">
+              <span>{screen.accent}</span>
+              <span className="rounded-full bg-white/5 px-2 py-1 text-[#dbeafe]">Live</span>
+            </div>
+            <div className="mt-6 space-y-4">
+              <h4 className="text-xl font-semibold text-white">{screen.title}</h4>
+              <p className="max-w-[85%] text-sm leading-7 text-[#cbd5e1]">{screen.subtitle}</p>
+              <div className="grid gap-3 pt-3">
+                {screen.details.map((detail) => (
+                  <div key={detail} className="rounded-3xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-[#cbd5e1]">
+                    {detail}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 export function ProjectsSection() {
   const [activeProject, setActiveProject] = useState<typeof projects[number] | null>(null);
   const [activeView, setActiveView] = useState<ProjectView>('demo');
   const [activeScreen, setActiveScreen] = useState(0);
+  const [selectedScreens, setSelectedScreens] = useState<Record<string, number>>(
+    () => Object.fromEntries(projects.map((project) => [project.slug, 0]))
+  );
 
   const openModal = (project: typeof projects[number], view: ProjectView) => {
     setActiveProject(project);
@@ -216,27 +259,26 @@ export function ProjectsSection() {
                 <div className="relative mx-auto w-full max-w-[320px]">
                   <div className="overflow-hidden rounded-[3rem] border border-white/10 bg-[#111827]/95 p-4 shadow-soft">
                     <div className="mb-4 flex items-center justify-between rounded-3xl bg-white/5 px-3 py-2 text-xs text-[#94a3b8]">
-                      <span>{project.screens[0].title}</span>
+                      <span>{project.screens[selectedScreens[project.slug] ?? 0].title}</span>
                       <span className="rounded-full bg-[#7C3AED]/10 px-2 py-1 text-[#7C3AED]">Live</span>
                     </div>
                     <div className="rounded-[2rem] bg-[#020617]/95 p-4">
-                      <div className="space-y-4">
-                        <div className="rounded-3xl bg-[#0f172a]/90 p-4">
-                          <p className="text-sm uppercase tracking-[0.24em] text-[#94a3b8]">{project.screens[0].accent}</p>
-                          <h4 className="mt-3 text-lg font-semibold text-white">{project.screens[0].subtitle}</h4>
-                          <div className="mt-4 space-y-2 text-sm text-[#cbd5e1]">
-                            {project.screens[0].details.map((detail) => (
-                              <p key={detail}>• {detail}</p>
-                            ))}
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-3 gap-3">
-                          {project.screens.map((screen, index) => (
-                            <div key={screen.title} className="rounded-3xl bg-white/5 p-3 text-center text-[11px] uppercase tracking-[0.24em] text-[#94a3b8]">
-                              {screen.title}
-                            </div>
-                          ))}
-                        </div>
+                      <PhonePreview project={project} screenIndex={selectedScreens[project.slug] ?? 0} />
+                      <div className="mt-4 grid gap-2 sm:grid-cols-3">
+                        {project.screens.map((screen, screenIdx) => (
+                          <button
+                            key={screen.title}
+                            type="button"
+                            onClick={() => setSelectedScreens((current) => ({ ...current, [project.slug]: screenIdx }))}
+                            className={`rounded-3xl border px-3 py-2 text-left text-xs uppercase tracking-[0.24em] transition ${
+                              screenIdx === (selectedScreens[project.slug] ?? 0)
+                                ? 'border-[#7C3AED] bg-[#7C3AED]/10 text-white'
+                                : 'border-white/10 bg-white/5 text-[#94a3b8] hover:border-[#7c3aed]/40 hover:bg-white/10'
+                            }`}
+                          >
+                            {screen.title}
+                          </button>
+                        ))}
                       </div>
                     </div>
                   </div>
